@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#225948">
 <title>Santa Claus</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Santa Claus">
 <style>
 * { box-sizing: border-box; }
 :root { color-scheme: light; font-family: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; color:#202b29; background:#dce6df; }
@@ -37,6 +43,14 @@ textarea:focus { border-color:#7da28e; }
 button { flex:none; border:0; background:#225948; color:#fff; width:43px; height:43px; border-radius:50%; font-size:17px; cursor:pointer; }
 button:disabled { background:#cfdbd3; color:#708379; cursor:default; }
 @media(min-width:550px) {.chat { border-left:1px solid #becfc3;border-right:1px solid #becfc3; }}
+.setup-overlay { position:fixed; inset:0; z-index:20; display:grid; place-items:center; padding:20px; background:#225948e8; }
+.setup-overlay[hidden] { display:none; }
+.setup-card { width:min(100%,360px); background:#fff; border-radius:22px; padding:24px; box-shadow:0 8px 30px #10291d33; }
+.setup-card h2 { margin:0 0 10px; font-size:22px; }
+.setup-card p { font-size:14px; color:#53665c; line-height:1.5; margin:0 0 18px; }
+.setup-card label { display:block; font-weight:650; font-size:14px; margin-bottom:8px; }
+.setup-card input { width:100%; border:1px solid #becfc3; border-radius:12px; font:inherit; padding:12px; margin-bottom:14px; }
+.setup-card button { width:100%; border-radius:12px; font-weight:700; }
 </style>
 </head>
 <body>
@@ -55,11 +69,44 @@ I have a special favor to ask you tonight.</div><span class="time">9:21 AM</span
 </main>
 <form class="composer" id="composer"><textarea id="message" aria-label="Message" placeholder="Message" rows="1"></textarea><button id="send" title="Send" aria-label="Send" type="submit" disabled>➤</button></form>
 </div>
+<div id="app-setup" class="setup-overlay" hidden>
+<form class="setup-card" id="name-setup">
+<h2>Santa Messages</h2>
+<p>One-time setup for this device. The name stays on this device.</p>
+<label for="display-name">Display name</label>
+<input id="display-name" maxlength="30" autocomplete="off" pattern="[A-Za-z][A-Za-z -]{0,29}" placeholder="Enter a name" required>
+<button type="submit">Continue</button>
+</form>
+</div>
 <script>
 const child = location.hash.slice(1);
 let childName = "";
 try { childName = decodeURIComponent(child).trim(); } catch {}
-if (!/^[A-Za-z][A-Za-z -]{0,29}$/.test(childName)) childName = "";
+const validName = x => /^[A-Za-z][A-Za-z -]{0,29}$/.test(x);
+if (!validName(childName)) childName = "";
+try {
+ if (childName) localStorage.setItem("santaDisplayName",childName);
+ else {
+  const stored=localStorage.getItem("santaDisplayName")||"";
+  if(validName(stored)) childName=stored;
+ }
+} catch {}
+const appMode=new URLSearchParams(location.search).get("app")==="1" ||
+ (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+ navigator.standalone===true;
+if(appMode&&!childName){
+ const setup=document.getElementById("app-setup");
+ setup.hidden=false;
+ document.getElementById("name-setup").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name=document.getElementById("display-name").value.trim();
+  if(!validName(name))return;
+  try{localStorage.setItem("santaDisplayName",name);}catch{}
+  // The fragment is read only on the device; the HTTP request does not include it.
+  location.hash=encodeURIComponent(name);
+  location.reload();
+ });
+}
 if (childName) {
   document.getElementById("child-possessive").textContent = childName + "'s";
   document.getElementById("child-subject").textContent = childName;
@@ -225,6 +272,11 @@ function submitMessage(){
 input.addEventListener('input',()=>send.disabled=!input.value.trim());
 input.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submitMessage();} });
 form.addEventListener('submit',e=>{e.preventDefault();submitMessage();});
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./service-worker.js").catch(()=>{});
+ });
+}
 </script>
 </body>
 </html>

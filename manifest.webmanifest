@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Santa Claus",
+  "short_name": "Santa Claus",
+  "description": "A little Christmas message from the North Pole.",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#e8efea",
+  "theme_color": "#225948",
+  "icons": [
+    {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
