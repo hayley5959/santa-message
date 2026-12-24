@@ -72,6 +72,66 @@ let queue=[], replying=false, lastReply="";
 function pickReply(value){
  const q=value.toLowerCase().replace(/[’‘]/g,"'");
  const rules=[
+ {match:/산타.*(전화번호|연락처|카톡|번호)|전화번호|연락처|번호.*(어떻게|뭐)|how.*(dad|father).*(contact|message|text|know|number)|how.*(contact|text|message).*(dad|father)|phone\s*number|your\s*number|kakao|아빠.*(연락|카톡|메시지|문자)/, answers:[
+  "Your dad and I have a special Christmas arrangement! He is helping me deliver your present this year, "+person+".",
+  "I asked your dad for a little help on Christmas Eve, "+person+". He's doing a wonderful job as my Christmas helper!"
+ ]},
+ {match:/(어떻게|왜).*(이름|나를|나\s*알)|(내|제|나의)?\s*이름.*(어떻게|왜|알)|how.*(know|remember).*(name|me)|how.*know.*who/, answers:[
+  "Your dad told me your name when I asked him to help with your Christmas present, "+person+"!",
+  "Your dad helped me make sure the right present reaches you, "+person+". I'm so glad we can say hello!"
+ ]},
+ {match:/아빠.*(산타|샀|사준|사왔)|산타.*아빠|엄마.*(산타|샀|사준)|dad.*(santa|bought|buy)|father.*(santa|bought)|mom.*(santa|bought)|is.*(dad|father).*santa/, answers:[
+  "Your dad is my Christmas helper this year! I'm very grateful to him for making sure your present reaches you.",
+  "Your family is helping make Christmas special, "+person+". I hope you enjoy the surprise!"
+ ]},
+ {match:/사진|셀카|영상|동영상|영상통화|전화해|통화|목소리|photo|picture|selfie|video|facetime|call\s*me|voice|send.*(photo|picture|video)/, answers:[
+  "I'd love to show you the snowy North Pole, "+person+", but my hands are full of Christmas presents right now! Thank you for understanding.",
+  "The elves are busy loading my sleigh, so I can't take a photo at the moment. I hope you have a magical Christmas!"
+ ]},
+ {match:/(희귀|레어|ex카드|ex\s*카드|무슨.*카드|어떤.*카드|뭐.*(들어|나와)|열어|개봉|뜯어|리자몽|뮤츠|피카츄\s*카드|rare|holo|charizard|mewtwo|which.*(card|pokemon)|what.*(inside|in.*pack)|open.*pack)/, answers:[
+  "Ho, ho, ho! I don't want to spoil the surprise, "+person+"! You'll have to open the packs and see which Pokemon are waiting for you.",
+  "Discovering what's inside a Pokemon pack is part of the fun! I hope you find a card you really love, "+person+"."
+ ]},
+ {match:/(언제|몇\s*시).*(선물|오|줄|받|배달)|선물.*(언제|몇\s*시)|when.*(present|gift|deliver|come|arrive)|what\s*time/, answers:[
+  "Your dad will take care of the delivery, "+person+"! Once it's time for Christmas presents, you'll have a lovely surprise.",
+  "Your Christmas helper knows when to put your present under the tree. Enjoy the surprise, "+person+"!"
+ ]},
+ {match:/굴뚝|chimney|문.*(잠|열)|어떻게.*(들어|집에)|how.*(get|enter|come).*\b(house|home|inside)|no\s*chimney|door.*lock|아파트/, answers:[
+  "Some homes don't have chimneys, "+person+"! That's why your dad is helping me deliver your present safely this year.",
+  "Christmas comes to all sorts of homes, even apartments! I'm very thankful to your dad for helping this year."
+ ]},
+ {match:/몇\s*살|나이|생일|how\s*old|age\b|birthday/, answers:[
+  "Ho, ho, ho! I've celebrated more Christmases than I can count, "+person+". Christmas magic keeps me going!",
+  "I'm quite old, but there's always a little Christmas magic left in me!"
+ ]},
+ {match:/요정|엘프|elves|elf\b|workshop|공장/, answers:[
+  "My elves are wonderful helpers. They have been wrapping presents and checking the sleigh all day at the North Pole!",
+  "The elves worked very hard to get everything ready, "+person+"! I'll tell them you said hello."
+ ]},
+ {match:/한국말|한국어|영어.*(잘|말)|언어|speak.*(korean|english)|korean\s*language|한국.*(말|알아)/, answers:[
+  "I meet children from all over the world, "+person+"! You can write to me in Korean or English. Merry Christmas!",
+  "Ho, ho, ho! Christmas greetings come in many languages. I'm happy to read your message!"
+ ]},
+ {match:/착한|나쁜|말.*안\s*듣|혼났|naughty|nice\s*list|good\s*(boy|kid|child)|bad\s*(boy|kid|child)|behave/, answers:[
+  "Nobody has to be perfect, "+person+". Being kind, learning from mistakes, and trying again are wonderful things!",
+  "Everyone makes mistakes sometimes, "+person+". Keep learning, playing, and being kind to the people around you."
+ ]},
+ {match:/(선물|카드).*(더\s*(주|갖|받)|또\s*(주|받)|추가|한\s*개\s*더)|더.*(선물|카드)|more.*(presents|gifts|cards)|another.*(present|gift|pack)|extra.*(gift|card)/, answers:[
+  "Ho, ho, ho! Enjoy the surprise your dad is helping deliver this Christmas, "+person+". I hope you have lots of fun with it!",
+  "I have many children to visit and presents to deliver tonight, "+person+". I hope you enjoy the ones prepared for you!"
+ ]},
+ {match:/주소|address|집.*(어딘|어디인지|알아)|how.*know.*(house|address)|where.*(i\s*live|my\s*house)/, answers:[
+  "Your dad is helping with the delivery, "+person+", so I don't need your address here. Have a magical Christmas!",
+  "Your Christmas present is in good hands with your dad, "+person+"!"
+ ]},
+ {match:/친구|friend|동생|언니|누나|형|brother|sister/, answers:[
+  "Christmas is a wonderful time to share happy moments with friends and family, "+person+"!",
+  "Please wish your friends and family a very Merry Christmas from me too!"
+ ]},
+ {match:/산타.*(뭐\s*해|바빠|일)|지금.*(뭐\s*해|바빠)|what.*(doing|working)|busy\b/, answers:[
+  "I'm checking the last few presents and getting my sleigh ready for tonight. The elves are helping me finish everything!",
+  "I'm getting ready for the Christmas journey, "+person+". There's a lot to do, but I'm happy we got to chat!"
+ ]},
  {match:/포켓몬|포케몬|pokemon|pokémon|pok[eé]mon|피카츄|pikachu|카드|cards?/, answers:[
   "Ho, ho, ho! My elves found those Pokemon cards while getting all the Christmas presents ready at the North Pole. I heard you love Pokemon, "+person+"! Enjoy your collection!",
   "The elves helped me find them, "+person+"! I hope you discover some wonderful Pokemon in your packs. Merry Christmas!"
