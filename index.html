@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#225948">
+<title>Santa Claus</title>
+<style>
+* { box-sizing: border-box; }
+:root { color-scheme: light; font-family: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; color:#202b29; background:#dce6df; }
+html,body { margin:0; height:100%; }
+body { display:flex; justify-content:center; }
+.chat { width:100%; max-width:540px; height:100%; height:100dvh; display:flex; flex-direction:column; background:#e8efea; box-shadow:0 0 40px #1b42331a; }
+header { padding:calc(12px + env(safe-area-inset-top)) 16px 13px; background:#225948; color:#fff; display:flex; align-items:center; gap:11px; flex:none; }
+.avatar { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:#fff4e8; font-size:27px; flex:none; overflow:hidden; }
+header .avatar { width:44px; height:44px; font-size:29px; border:2px solid #ffffff55; }
+.identity { flex:1; min-width:0; }
+.identity h1 { font-size:18px; font-weight:750; letter-spacing:-.4px; margin:0 0 2px; }
+.identity p { font-size:12px; margin:0; color:#c4dfd5; }
+.header-icon { font-size:25px; color:#f5e0b3; }
+main { flex:1; min-height:0; overflow:auto; padding:18px 13px 18px; overscroll-behavior:contain; scrollbar-width:thin; scroll-behavior:smooth; }
+.day { margin:0 auto 20px; text-align:center; color:#536b5f; font-size:12px; padding:7px 13px; background:#d5e3d9; border-radius:999px; width:max-content; max-width:100%; }
+.msg { display:flex; align-items:flex-start; gap:8px; margin:0 0 16px; }
+.msg.mine { justify-content:flex-end; }
+.msg .small { width:34px; height:34px; font-size:23px; }
+.msg-body { min-width:0; max-width:calc(100% - 42px); }
+.sender { font-size:12px; font-weight:650; margin:1px 0 5px 2px; color:#53665c; }
+.bubble-row { display:flex; align-items:flex-end; gap:6px; }
+.mine .bubble-row { flex-direction:row-reverse; }
+.bubble { padding:11px 13px; line-height:1.48; font-size:15.5px; letter-spacing:-.22px; max-width:min(310px, 75vw); border-radius:5px 17px 17px 17px; background:#fff; box-shadow:0 1px 2px #20362b0b; overflow-wrap:anywhere; white-space:pre-line; }
+.mine .bubble { background:#fce2a5; border-radius:17px 5px 17px 17px; }
+.time { color:#63786c; font-size:10.5px; white-space:nowrap; padding-bottom:2px; }
+.composer { background:#f8fbf9; border-top:1px solid #d6e2da; padding:9px 12px calc(9px + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:8px; flex:none; }
+textarea { font:inherit; color:#263b31; width:100%; height:42px; min-width:0; border:1px solid #d7e1da; border-radius:20px; padding:10px 15px; resize:none; background:white; line-height:20px; outline:none; }
+textarea:focus { border-color:#7da28e; }
+button { flex:none; border:0; background:#225948; color:#fff; width:43px; height:43px; border-radius:50%; font-size:17px; cursor:pointer; }
+button:disabled { background:#cfdbd3; color:#708379; cursor:default; }
+@media(min-width:550px) {.chat { border-left:1px solid #becfc3;border-right:1px solid #becfc3; }}
+</style>
+</head>
+<body>
+<div class="chat">
+<header><div class="avatar" aria-hidden="true">🎅🏻</div><div class="identity"><h1>Santa Claus</h1><p>North Pole · Christmas Eve</p></div><span class="header-icon" aria-hidden="true">❄</span></header>
+<main id="messages" aria-label="Conversation">
+<div class="day">Thursday, December 24, 2026</div>
+<div class="msg"><div class="avatar small" aria-hidden="true">🎅🏻</div><div class="msg-body"><div class="sender">Santa Claus</div><div class="bubble-row"><div class="bubble">Hello! Santa here. 🎅🏻
+I have a special favor to ask you tonight.</div><span class="time">9:21 AM</span></div></div></div>
+<div class="msg mine"><div class="msg-body"><div class="bubble-row"><div class="bubble">Hello, Santa! Of course. How can I help?</div><span class="time">9:22 AM</span></div></div></div>
+<div class="msg"><div class="avatar small" aria-hidden="true">🎅🏻</div><div class="msg-body"><div class="sender">Santa Claus</div><div class="bubble-row"><div class="bubble">I have so many children to visit tonight! Would you help me deliver your son's Christmas present this year?</div><span class="time">9:23 AM</span></div></div></div>
+<div class="msg mine"><div class="msg-body"><div class="bubble-row"><div class="bubble">Absolutely! What do you need me to do?</div><span class="time">9:24 AM</span></div></div></div>
+<div class="msg"><div class="avatar small" aria-hidden="true">🎅🏻</div><div class="msg-body"><div class="sender">Santa Claus</div><div class="bubble-row"><div class="bubble">Once he's asleep, please put his present under the Christmas tree. And wish him a Merry Christmas from me! 🎁</div><span class="time">9:25 AM</span></div></div></div>
+<div class="msg mine"><div class="msg-body"><div class="bubble-row"><div class="bubble">You can count on me, Santa. I'll make sure he gets it!</div><span class="time">9:26 AM</span></div></div></div>
+<div class="msg"><div class="avatar small" aria-hidden="true">🎅🏻</div><div class="msg-body"><div class="sender">Santa Claus</div><div class="bubble-row"><div class="bubble">Thank you for helping me spread a little Christmas magic! Merry Christmas to you and your family. Ho, ho, ho! 🎄</div><span class="time">9:26 AM</span></div></div></div>
+</main>
+<form class="composer" id="composer"><textarea id="message" aria-label="Message" placeholder="Message" rows="1"></textarea><button id="send" title="Send" aria-label="Send" type="submit" disabled>➤</button></form>
+</div>
+<script>
+const input=document.querySelector('#message'), send=document.querySelector('#send'), messages=document.querySelector('#messages');
+input.addEventListener('input',()=>send.disabled=!input.value.trim());
+document.querySelector('#composer').addEventListener('submit',e=>{
+ e.preventDefault();
+ const value=input.value.trim(); if(!value)return;
+ const msg=document.createElement('div'); msg.className='msg mine'; 
+ const body=document.createElement('div'); body.className='msg-body';
+ const row=document.createElement('div'); row.className='bubble-row';
+ const bubble=document.createElement('div'); bubble.className='bubble'; bubble.textContent=value;
+ const time=document.createElement('span'); time.className='time';
+ time.textContent=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+ row.append(bubble,time); body.append(row); msg.append(body); messages.append(msg);
+ input.value=''; send.disabled=true; msg.scrollIntoView({behavior:'smooth',block:'end'});
+});
+</script>
+</body>
+</html>
