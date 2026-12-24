@@ -46,15 +46,23 @@ button:disabled { background:#cfdbd3; color:#708379; cursor:default; }
 <div class="msg"><div class="avatar small" aria-hidden="true">🎅🏻</div><div class="msg-body"><div class="sender">Santa Claus</div><div class="bubble-row"><div class="bubble">Hello! Santa here. 🎅🏻
 I have a special favor to ask you tonight.</div><span class="time">9:21 AM</span></div></div></div>
 <div class="msg mine"><div class="msg-body"><div class="bubble-row"><div class="bubble">Hello, Santa! Of course. How can I help?</div><span class="time">9:22 AM</span></div></div></div>
-<div class="msg"><div class="avatar small" aria-hidden="true">🎅🏻</div><div class="msg-body"><div class="sender">Santa Claus</div><div class="bubble-row"><div class="bubble">I have so many children to visit tonight! Would you help me deliver your son's Christmas present this year?</div><span class="time">9:23 AM</span></div></div></div>
+<div class="msg"><div class="avatar small" aria-hidden="true">🎅🏻</div><div class="msg-body"><div class="sender">Santa Claus</div><div class="bubble-row"><div class="bubble">I have so many children to visit tonight! Would you help me deliver <span id="child-possessive">your son's</span> Christmas present this year?</div><span class="time">9:23 AM</span></div></div></div>
 <div class="msg mine"><div class="msg-body"><div class="bubble-row"><div class="bubble">Absolutely! What do you need me to do?</div><span class="time">9:24 AM</span></div></div></div>
-<div class="msg"><div class="avatar small" aria-hidden="true">🎅🏻</div><div class="msg-body"><div class="sender">Santa Claus</div><div class="bubble-row"><div class="bubble">Once he's asleep, please put his present under the Christmas tree. And wish him a Merry Christmas from me! 🎁</div><span class="time">9:25 AM</span></div></div></div>
+<div class="msg"><div class="avatar small" aria-hidden="true">🎅🏻</div><div class="msg-body"><div class="sender">Santa Claus</div><div class="bubble-row"><div class="bubble">Once <span id="child-subject">he</span>'s asleep, please put his present under the Christmas tree. And wish him a Merry Christmas from me! 🎁</div><span class="time">9:25 AM</span></div></div></div>
 <div class="msg mine"><div class="msg-body"><div class="bubble-row"><div class="bubble">You can count on me, Santa. I'll make sure he gets it!</div><span class="time">9:26 AM</span></div></div></div>
-<div class="msg"><div class="avatar small" aria-hidden="true">🎅🏻</div><div class="msg-body"><div class="sender">Santa Claus</div><div class="bubble-row"><div class="bubble">Thank you for helping me spread a little Christmas magic! Merry Christmas to you and your family. Ho, ho, ho! 🎄</div><span class="time">9:26 AM</span></div></div></div>
+<div class="msg"><div class="avatar small" aria-hidden="true">🎅🏻</div><div class="msg-body"><div class="sender">Santa Claus</div><div class="bubble-row"><div class="bubble"><span id="child-wish"></span>Thank you for helping me spread a little Christmas magic! Merry Christmas to you and your family. Ho, ho, ho! 🎄</div><span class="time">9:26 AM</span></div></div></div>
 </main>
 <form class="composer" id="composer"><textarea id="message" aria-label="Message" placeholder="Message" rows="1"></textarea><button id="send" title="Send" aria-label="Send" type="submit" disabled>➤</button></form>
 </div>
 <script>
+const child = location.hash.slice(1);
+let childName = "";
+try { childName = decodeURIComponent(child).trim(); } catch {}
+if (/^[A-Za-z][A-Za-z -]{0,29}$/.test(childName)) {
+  document.getElementById("child-possessive").textContent = childName + "'s";
+  document.getElementById("child-subject").textContent = childName;
+  document.getElementById("child-wish").textContent = "Please tell " + childName + " that Santa says hello! ";
+}
 const input=document.querySelector('#message'), send=document.querySelector('#send'), messages=document.querySelector('#messages');
 input.addEventListener('input',()=>send.disabled=!input.value.trim());
 document.querySelector('#composer').addEventListener('submit',e=>{
