@@ -29,6 +29,7 @@ main { flex:1; min-height:0; overflow:auto; padding:18px 13px 18px; overscroll-b
 .mine .bubble-row { flex-direction:row-reverse; }
 .bubble { padding:11px 13px; line-height:1.48; font-size:15.5px; letter-spacing:-.22px; max-width:min(310px, 75vw); border-radius:5px 17px 17px 17px; background:#fff; box-shadow:0 1px 2px #20362b0b; overflow-wrap:anywhere; white-space:pre-line; }
 .mine .bubble { background:#fce2a5; border-radius:17px 5px 17px 17px; }
+.typing { font-style:italic; color:#63786c; font-size:13px; }
 .time { color:#63786c; font-size:10.5px; white-space:nowrap; padding-bottom:2px; }
 .composer { background:#f8fbf9; border-top:1px solid #d6e2da; padding:9px 12px calc(9px + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:8px; flex:none; }
 textarea { font:inherit; color:#263b31; width:100%; height:42px; min-width:0; border:1px solid #d7e1da; border-radius:20px; padding:10px 15px; resize:none; background:white; line-height:20px; outline:none; }
@@ -58,25 +59,112 @@ I have a special favor to ask you tonight.</div><span class="time">9:21 AM</span
 const child = location.hash.slice(1);
 let childName = "";
 try { childName = decodeURIComponent(child).trim(); } catch {}
-if (/^[A-Za-z][A-Za-z -]{0,29}$/.test(childName)) {
+if (!/^[A-Za-z][A-Za-z -]{0,29}$/.test(childName)) childName = "";
+if (childName) {
   document.getElementById("child-possessive").textContent = childName + "'s";
   document.getElementById("child-subject").textContent = childName;
   document.getElementById("child-wish").textContent = "Please tell " + childName + " that Santa says hello! ";
 }
 const input=document.querySelector('#message'), send=document.querySelector('#send'), messages=document.querySelector('#messages');
-input.addEventListener('input',()=>send.disabled=!input.value.trim());
-document.querySelector('#composer').addEventListener('submit',e=>{
- e.preventDefault();
- const value=input.value.trim(); if(!value)return;
- const msg=document.createElement('div'); msg.className='msg mine'; 
+const form=document.querySelector('#composer');
+const person=childName || "my friend";
+let queue=[], replying=false, lastReply="";
+function pickReply(value){
+ const q=value.toLowerCase().replace(/[’‘]/g,"'");
+ const rules=[
+ {match:/포켓몬|포케몬|pokemon|pokémon|pok[eé]mon|피카츄|pikachu|카드|cards?/, answers:[
+  "Ho, ho, ho! My elves found those Pokemon cards while getting all the Christmas presents ready at the North Pole. I heard you love Pokemon, "+person+"! Enjoy your collection!",
+  "The elves helped me find them, "+person+"! I hope you discover some wonderful Pokemon in your packs. Merry Christmas!"
+ ]},
+ {match:/내년|다음\s*크리스마스|또\s*와|또\s*오|next\s*year|next\s*christmas|come\s*(back|again)|visit\s*(again|next)/, answers:[
+  "I'll do my very best to visit again next Christmas, "+person+"! Until then, have a wonderful year with your family. Ho, ho, ho!",
+  "I look forward to next Christmas too, "+person+"! Wishing you a year full of happy adventures."
+ ]},
+ {match:/고마|고맙|감사|땡큐|thank|thx|appreciate/, answers:[
+  "You're very welcome, "+person+"! It makes me so happy to know you like your present. Merry Christmas!",
+  "Ho, ho, ho! You're most welcome, "+person+". Have lots of fun with your present!"
+ ]},
+ {match:/(왜.*(안\s*왔|못\s*왔|안\s*와|못\s*와|안\s*오|못\s*오|아빠|대신|부탁)|우리\s*집.*(안|못)|why.*(house|home|visit|come|dad|father|deliver)|why.*(didn't|did not|aren't|are not)|why.*helper)/, answers:[
+  "So many children are waiting for presents tonight! I asked your dad to be my special Christmas helper this year, "+person+". He is doing a wonderful job!",
+  "My sleigh has a very busy route tonight, so your dad kindly offered to help me deliver your present. Merry Christmas, "+person+"!"
+ ]},
+ {match:/진짜|정말.*산타|산타.*맞|가짜|증명|거짓말|real\s*santa|really\s*santa|are\s*you\s*(the\s*)?santa|prove|fake|is\s*this\s*santa/, answers:[
+  "Ho, ho, ho! Hello, "+person+"! Santa here, sending Christmas wishes all the way from the North Pole.",
+  "Hello, "+person+"! I'm sending you a special Christmas message from the North Pole. Ho, ho, ho!"
+ ]},
+ {match:/루돌프|rudolph|reindeer|순록|썰매|sleigh/, answers:[
+  "Rudolph and the other reindeer are getting ready for a very busy night! I've given them plenty of carrots and a little time to rest.",
+  "Rudolph says Merry Christmas too, "+person+"! He's ready for another Christmas adventure."
+ ]},
+ {match:/북극|north\s*pole|where\s*are\s*you|어디\s*(있|에)|집\s*어디/, answers:[
+  "I'm at the North Pole getting everything ready for the big Christmas journey. It's very snowy here tonight!",
+  "Christmas is a very busy time at the North Pole. My elves and I are getting everything ready!"
+ ]},
+ {match:/이름|내가\s*누구|what.*my\s*name|know\s*me|who\s*am\s*i/, answers:[
+  "Of course, "+person+"! It's lovely to hear from you this Christmas.",
+  "Merry Christmas to you, "+person+"! I hope you have a wonderful holiday."
+ ]},
+ {match:/선물|present|gift|상자|pack/, answers:[
+  "I hope you enjoy your Christmas present, "+person+"! Your dad is helping me make sure it reaches you safely.",
+  "The best part of Christmas is seeing children enjoy their presents. Have fun, "+person+"!"
+ ]},
+ {match:/메리\s*크리스마스|merry\s*christmas|happy\s*holidays|굿나잇|good\s*night|잘\s*자|안녕|hello|^hi\b|^hey\b|bye/, answers:[
+  "Merry Christmas, "+person+"! I hope you and your family have a magical holiday. Ho, ho, ho!",
+  "Hello, "+person+"! It's lovely to hear from you. Wishing your whole family a very Merry Christmas!"
+ ]}
+ ];
+ const fallback=[
+  "Ho, ho, ho! That's a lovely message, "+person+". I'm getting ready for my Christmas journey, but I'm so glad we got to chat!",
+  "It's wonderful to hear from you, "+person+"! My elves are calling me to help with some last-minute presents. Have a magical Christmas!",
+  "Merry Christmas, "+person+"! I'm a little busy preparing for tonight, but I hope your holiday is full of fun and happiness."
+ ];
+ const matched=rules.find(r=>r.match.test(q)), choices=matched?matched.answers:fallback;
+ const available=choices.filter(x=>x!==lastReply);
+ lastReply=(available.length?available:choices)[Math.floor(Math.random()*(available.length||choices.length))];
+ return lastReply;
+}
+function createMessage(value,mine,typing=false){
+ const msg=document.createElement('div'); msg.className=mine?'msg mine':'msg';
+ if(!mine){
+  const avatar=document.createElement('div'); avatar.className='avatar small'; avatar.setAttribute('aria-hidden','true'); avatar.textContent='\uD83C\uDF85\uD83C\uDFFB'; msg.append(avatar);
+ }
  const body=document.createElement('div'); body.className='msg-body';
+ if(!mine){ const sender=document.createElement('div'); sender.className='sender'; sender.textContent='Santa Claus'; body.append(sender); }
  const row=document.createElement('div'); row.className='bubble-row';
  const bubble=document.createElement('div'); bubble.className='bubble'; bubble.textContent=value;
- const time=document.createElement('span'); time.className='time';
- time.textContent=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
- row.append(bubble,time); body.append(row); msg.append(body); messages.append(msg);
- input.value=''; send.disabled=true; msg.scrollIntoView({behavior:'smooth',block:'end'});
-});
+ row.append(bubble);
+ if(typing){ bubble.classList.add('typing'); bubble.setAttribute('role','status'); }
+ else{
+  const time=document.createElement('span'); time.className='time';
+  time.textContent=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); row.append(time);
+ }
+ body.append(row); msg.append(body); messages.append(msg);
+ requestAnimationFrame(()=>{messages.scrollTo({top:messages.scrollHeight,behavior:'smooth'});});
+ return msg;
+}
+function processQueue(){
+ if(replying||!queue.length)return;
+ replying=true;
+ const value=queue.shift();
+ setTimeout(()=>{
+  const typing=createMessage('Santa Claus is typing...',false,true);
+  setTimeout(()=>{
+   typing.remove();
+   createMessage(pickReply(value),false);
+   replying=false;
+   processQueue();
+  },1500+Math.floor(Math.random()*1400));
+ },500+Math.floor(Math.random()*500));
+}
+function submitMessage(){
+ const value=input.value.trim(); if(!value)return;
+ createMessage(value,true);
+ input.value=''; send.disabled=true;
+ queue.push(value); processQueue();
+}
+input.addEventListener('input',()=>send.disabled=!input.value.trim());
+input.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submitMessage();} });
+form.addEventListener('submit',e=>{e.preventDefault();submitMessage();});
 </script>
 </body>
 </html>
