@@ -51,11 +51,20 @@ button:disabled { background:#cfdbd3; color:#708379; cursor:default; }
 .setup-card label { display:block; font-weight:650; font-size:14px; margin-bottom:8px; }
 .setup-card input { width:100%; border:1px solid #becfc3; border-radius:12px; font:inherit; padding:12px; margin-bottom:14px; }
 .setup-card button { width:100%; border-radius:12px; font-weight:700; }
+.photo-bubble { padding:4px; width:min(260px,65vw); overflow:hidden; }
+.photo-bubble img { display:block; width:100%; max-height:320px; object-fit:cover; border-radius:12px; cursor:pointer; }
+.photo-view { position:fixed; inset:0; z-index:50; background:#101715ee; display:flex; align-items:center; justify-content:center; }
+.photo-view[hidden] { display:none; }
+.photo-view img { width:100%; height:100%; object-fit:contain; }
+.photo-view button { position:absolute; top:calc(12px + env(safe-area-inset-top)); right:12px; background:#223c36; }
+#photo-setup .setup-card button { margin-top:8px; }
+#photo-setup .setup-card button.secondary { background:#e8efea; color:#225948; }
+#photo-setup .setup-card input { padding:6px; }
 </style>
 </head>
 <body>
 <div class="chat">
-<header><div class="avatar" aria-hidden="true">🎅🏻</div><div class="identity"><h1>Santa Claus</h1><p>North Pole · Christmas Eve</p></div><span class="header-icon" aria-hidden="true">❄</span></header>
+<header><div class="avatar" aria-hidden="true">🎅🏻</div><div class="identity"><h1>Santa Claus</h1><p>North Pole</p></div><span class="header-icon" aria-hidden="true">❄</span></header>
 <main id="messages" aria-label="Conversation">
 <div class="day">Thursday, December 24, 2026</div>
 <div class="msg"><div class="avatar small" aria-hidden="true">🎅🏻</div><div class="msg-body"><div class="sender">Santa Claus</div><div class="bubble-row"><div class="bubble">Hello! Santa here. 🎅🏻
@@ -78,6 +87,18 @@ I have a special favor to ask you tonight.</div><span class="time">9:21 AM</span
 <button type="submit">Continue</button>
 </form>
 </div>
+<div id="photo-setup" class="setup-overlay" hidden>
+<section class="setup-card">
+<h2>인증샷 설정</h2>
+<p>사진을 선택하면 이 기기에서만 산타 채팅의 사진으로 표시됩니다. 온라인에 업로드되지 않습니다.</p>
+<label for="santa-photos">산타 사진 (최대 3장)</label>
+<input id="santa-photos" type="file" accept="image/*" multiple>
+<p id="photo-status" role="status"></p>
+<button type="button" id="save-photos">저장하고 닫기</button>
+<button type="button" class="secondary" id="close-photos">취소</button>
+<button type="button" class="secondary" id="remove-photos">저장된 사진 삭제</button>
+</section></div>
+<div id="photo-view" class="photo-view" hidden><img id="full-photo" alt="Santa's Christmas photo"><button type="button" id="close-view" aria-label="Close photo">✕</button></div>
 <script>
 const child = location.hash.slice(1);
 let childName = "";
@@ -119,6 +140,7 @@ let queue=[], replying=false, lastReply="";
 function pickReply(value){
  const q=value.toLowerCase().replace(/[’‘]/g,"'");
  const rules=[
+ {match:/어제.*(못\s*만|못\s*봤|잠|왔|만났)|왜.*(못\s*만|안\s*깨|못\s*봤)|자고.*(봤|있었)|last\s*night|were\s*you.*here|why.*(wake|meet|see\s*me)|sleeping|asleep/,answers:["I stopped by last night, "+person+"! You were sleeping so peacefully, so I didn\x27t want to wake you. I hope we meet next Christmas!","I wish we could have met too, "+person+"! I was so happy to see you sleeping peacefully. Merry Christmas!"]},
  {match:/산타.*(전화번호|연락처|카톡|번호)|전화번호|연락처|번호.*(어떻게|뭐)|how.*(dad|father).*(contact|message|text|know|number)|how.*(contact|text|message).*(dad|father)|phone\s*number|your\s*number|kakao|아빠.*(연락|카톡|메시지|문자)/, answers:[
   "Your dad and I have a special Christmas arrangement! He is helping me deliver your present this year, "+person+".",
   "I asked your dad for a little help on Christmas Eve, "+person+". He's doing a wonderful job as my Christmas helper!"
@@ -192,8 +214,8 @@ function pickReply(value){
   "Ho, ho, ho! You're most welcome, "+person+". Have lots of fun with your present!"
  ]},
  {match:/(왜.*(안\s*왔|못\s*왔|안\s*와|못\s*와|안\s*오|못\s*오|아빠|대신|부탁)|우리\s*집.*(안|못)|why.*(house|home|visit|come|dad|father|deliver)|why.*(didn't|did not|aren't|are not)|why.*helper)/, answers:[
-  "So many children are waiting for presents tonight! I asked your dad to be my special Christmas helper this year, "+person+". He is doing a wonderful job!",
-  "My sleigh has a very busy route tonight, so your dad kindly offered to help me deliver your present. Merry Christmas, "+person+"!"
+  "Your dad helped with the presents, and I managed to stop by for a little visit last night after all, "+person+"! You were fast asleep.",
+  "Your dad helped me deliver your present, and I stopped by briefly while you were asleep. Merry Christmas, "+person+"!"
  ]},
  {match:/진짜|정말.*산타|산타.*맞|가짜|증명|거짓말|real\s*santa|really\s*santa|are\s*you\s*(the\s*)?santa|prove|fake|is\s*this\s*santa/, answers:[
   "Ho, ho, ho! Hello, "+person+"! Santa here, sending Christmas wishes all the way from the North Pole.",
@@ -249,6 +271,80 @@ function createMessage(value,mine,typing=false){
  requestAnimationFrame(()=>{messages.scrollTo({top:messages.scrollHeight,behavior:'smooth'});});
  return msg;
 }
+const photoPanel=document.getElementById("photo-setup");
+const photoInput=document.getElementById("santa-photos");
+const photoStatus=document.getElementById("photo-status");
+const photoView=document.getElementById("photo-view");
+let visitPhotos=[], photoUrls=[], photoDb;
+function openPhotoDb(){
+ return new Promise((resolve,reject)=>{
+  if(!window.indexedDB){reject(new Error("Storage unavailable"));return;}
+  const req=indexedDB.open("santa-family-photos",1);
+  req.onupgradeneeded=()=>req.result.createObjectStore("photos");
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+}
+async function readPhotos(){
+ photoDb=photoDb||await openPhotoDb();
+ return new Promise((resolve,reject)=>{
+  const req=photoDb.transaction("photos","readonly").objectStore("photos").get("christmas2026");
+  req.onsuccess=()=>resolve(req.result||[]); req.onerror=()=>reject(req.error);
+ });
+}
+async function writePhotos(photos){
+ photoDb=photoDb||await openPhotoDb();
+ return new Promise((resolve,reject)=>{
+  const tx=photoDb.transaction("photos","readwrite");
+  tx.objectStore("photos").put(photos,"christmas2026");
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+ });
+}
+function openPhotoPanel(){photoInput.value="";photoStatus.textContent=visitPhotos.length?visitPhotos.length+"장 저장됨":"아직 저장한 사진 없음";photoPanel.hidden=false;}
+let tapCount=0,lastTap=0;
+document.querySelector(".identity").addEventListener("click",()=>{
+ const now=Date.now();tapCount=now-lastTap>1500?1:tapCount+1;lastTap=now;
+ if(tapCount>=5){tapCount=0;openPhotoPanel();}
+});
+if(new URLSearchParams(location.search).get("photos")==="1")openPhotoPanel();
+document.getElementById("close-photos").onclick=()=>photoPanel.hidden=true;
+document.getElementById("save-photos").onclick=async()=>{
+ const files=Array.from(photoInput.files).filter(f=>f.type.startsWith("image/")).slice(0,3);
+ if(!files.length){photoStatus.textContent="사진을 선택해 주세요.";return;}
+ try{await writePhotos(files);visitPhotos=files;renderVisitPhotos();photoPanel.hidden=true;}
+ catch(e){photoStatus.textContent="저장에 실패했습니다. 브라우저 저장 공간을 확인해 주세요.";}
+};
+document.getElementById("remove-photos").onclick=async()=>{
+ try{await writePhotos([]);visitPhotos=[];renderVisitPhotos();photoStatus.textContent="저장된 사진을 삭제했습니다.";}catch(e){photoStatus.textContent="삭제 실패";}
+};
+function renderVisitPhotos(){
+ const container=document.getElementById("visit-photos");
+ if(!container)return;
+ photoUrls.forEach(u=>URL.revokeObjectURL(u));photoUrls=[];container.replaceChildren();
+ visitPhotos.forEach((file,i)=>{
+  const url=URL.createObjectURL(file);photoUrls.push(url);
+  const msg=document.createElement("div");msg.className="msg";
+  const avatar=document.createElement("div");avatar.className="avatar small";avatar.textContent="🎅🏻";
+  const body=document.createElement("div");body.className="msg-body";
+  const row=document.createElement("div");row.className="bubble-row";
+  const bubble=document.createElement("div");bubble.className="bubble photo-bubble";
+  const img=document.createElement("img");img.src=url;img.alt="Christmas Eve photo "+(i+1);
+  img.onclick=()=>{document.getElementById("full-photo").src=url;photoView.hidden=false;};
+  const time=document.createElement("span");time.className="time";time.textContent="8:15 AM";
+  bubble.append(img);row.append(bubble,time);body.append(row);msg.append(avatar,body);container.append(msg);
+ });
+ requestAnimationFrame(()=>{messages.scrollTop=messages.scrollHeight;});
+}
+document.getElementById("close-view").onclick=()=>photoView.hidden=true;
+const christmasDay=document.createElement("div");christmasDay.className="day";christmasDay.textContent="Friday, December 25, 2026";messages.append(christmasDay);
+const morning=createMessage("Merry Christmas, "+person+"! 🎄\nI managed to stop by for a little visit last night after all. I was so sorry we didn't get to meet, but you were sleeping so peacefully that I didn't want to wake you.",false);
+morning.querySelector(".time").textContent="8:14 AM";
+const photoIntro=createMessage("I left a little Christmas memory for you. Ho, ho, ho!",false);
+photoIntro.querySelector(".time").textContent="8:15 AM";
+const photoContainer=document.createElement("div");photoContainer.id="visit-photos";messages.append(photoContainer);
+const farewell=createMessage("Be kind, listen to Mom and Dad, and keep learning new things. Enjoy your Pokemon cards! I hope we meet next Christmas. Merry Christmas, "+person+"! 🎅🏻",false);
+farewell.querySelector(".time").textContent="8:16 AM";
+readPhotos().then(photos=>{visitPhotos=photos;renderVisitPhotos();}).catch(()=>{});
 function processQueue(){
  if(replying||!queue.length)return;
  replying=true;
@@ -280,3 +376,4 @@ if("serviceWorker" in navigator){
 </script>
 </body>
 </html>
+
